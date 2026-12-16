@@ -26,6 +26,22 @@ const sorters = {
   type: (r) => r.typeCode,
 }
 
+// Eight columns must fit next to the sidebar: tighter padding, headers and long text may wrap, amounts never do
+const head = 'whitespace-normal px-3 leading-tight'
+const numHead = `${head} text-right`
+const cell = 'px-3'
+const numCell = 'whitespace-nowrap px-3 text-right tabular-nums'
+
+// Code badge with the full name under it (the name wraps instead of widening the column)
+function CodeAndName({ code, name }) {
+  return (
+    <div className="space-y-0.5">
+      <span className="rounded bg-muted px-1.5 py-0.5 font-mono text-xs">{code}</span>
+      {name && <div className="min-w-[6rem] text-xs leading-snug text-muted-foreground">{name}</div>}
+    </div>
+  )
+}
+
 function Reports({ navigate }) {
   const toast = useToast()
   const [rows, setRows] = useState([])
@@ -231,55 +247,53 @@ function Reports({ navigate }) {
           <Table>
             <TableHeader>
               <TableRow>
-                <SortableTableHead sortKey="name" {...sortProps}>Full Name</SortableTableHead>
-                <SortableTableHead sortKey="number" {...sortProps}>Policy Number</SortableTableHead>
-                <SortableTableHead sortKey="date" {...sortProps}>Policy Date</SortableTableHead>
-                <SortableTableHead sortKey="amount" {...sortProps} className="text-right">Policy Amount</SortableTableHead>
-                <SortableTableHead sortKey="commission" {...sortProps} className="text-right">Commission</SortableTableHead>
-                <SortableTableHead sortKey="net" {...sortProps} className="text-right">Net Commission</SortableTableHead>
-                <SortableTableHead sortKey="company" {...sortProps}>Company</SortableTableHead>
-                <SortableTableHead sortKey="type" {...sortProps}>Policy Type</SortableTableHead>
+                <SortableTableHead sortKey="name" {...sortProps} className={head}>Full Name</SortableTableHead>
+                <SortableTableHead sortKey="number" {...sortProps} className={head}>Policy Number</SortableTableHead>
+                <SortableTableHead sortKey="date" {...sortProps} className={head}>Policy Date</SortableTableHead>
+                <SortableTableHead sortKey="amount" {...sortProps} className={numHead}>Policy Amount</SortableTableHead>
+                <SortableTableHead sortKey="commission" {...sortProps} className={numHead}>Commission</SortableTableHead>
+                <SortableTableHead sortKey="net" {...sortProps} className={numHead}>Net Commission</SortableTableHead>
+                <SortableTableHead sortKey="company" {...sortProps} className={head}>Company</SortableTableHead>
+                <SortableTableHead sortKey="type" {...sortProps} className={head}>Policy Type</SortableTableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {table.rows.map((row) => (
                 <TableRow key={row.id}>
-                  <TableCell className="font-medium">
+                  <TableCell className={`${cell} min-w-[9rem] font-medium`}>
                     <Button
                       variant="link"
                       size="sm"
-                      className="h-auto p-0 font-medium text-foreground"
+                      className="h-auto whitespace-normal p-0 text-left font-medium text-foreground"
                       onClick={() => navigate('policies', { client: row.clientId })}
                     >
                       {row.fullName || '—'}
                     </Button>
                   </TableCell>
-                  <TableCell className="whitespace-nowrap">{row.policyNumber || '—'}</TableCell>
-                  <TableCell className="whitespace-nowrap">
+                  <TableCell className={`${cell} min-w-[6rem] [overflow-wrap:anywhere] min-[1360px]:whitespace-nowrap`}>{row.policyNumber || '—'}</TableCell>
+                  <TableCell className={`${cell} whitespace-nowrap`}>
                     {row.policyDate ? formatDate(row.policyDate) : <span className="text-muted-foreground">—</span>}
                   </TableCell>
-                  <TableCell className="whitespace-nowrap text-right">{formatAmount(row.amount)}</TableCell>
-                  <TableCell className="whitespace-nowrap text-right">{formatAmount(row.grossCommission)}</TableCell>
-                  <TableCell className={`whitespace-nowrap text-right font-medium ${row.netCommission > 0 ? 'text-success' : 'text-muted-foreground'}`}>
+                  <TableCell className={numCell}>{formatAmount(row.amount)}</TableCell>
+                  <TableCell className={numCell}>{formatAmount(row.grossCommission)}</TableCell>
+                  <TableCell className={`${numCell} font-medium ${row.netCommission > 0 ? 'text-success' : 'text-muted-foreground'}`}>
                     {formatAmount(row.netCommission)}
                   </TableCell>
-                  <TableCell>
-                    <span className="rounded bg-muted px-1.5 py-0.5 font-mono text-xs">{row.companyCode}</span>
-                    <span className="ml-2 text-muted-foreground">{row.companyName}</span>
+                  <TableCell className={cell}>
+                    <CodeAndName code={row.companyCode} name={row.companyName} />
                   </TableCell>
-                  <TableCell>
-                    <span className="rounded bg-muted px-1.5 py-0.5 font-mono text-xs">{row.typeCode}</span>
-                    <span className="ml-2 text-muted-foreground">{row.typeName}</span>
+                  <TableCell className={cell}>
+                    <CodeAndName code={row.typeCode} name={row.typeName} />
                   </TableCell>
                 </TableRow>
               ))}
             </TableBody>
             <tfoot className="border-t border-border bg-muted/70 font-semibold">
               <tr>
-                <td className="px-4 py-3" colSpan={3}>Total ({totals.count})</td>
-                <td className="whitespace-nowrap px-4 py-3 text-right">{formatAmount(totals.amount)}</td>
-                <td className="whitespace-nowrap px-4 py-3 text-right">{formatAmount(totals.grossCommission)}</td>
-                <td className="whitespace-nowrap px-4 py-3 text-right text-success">{formatAmount(totals.netCommission)}</td>
+                <td className="px-3 py-3" colSpan={3}>Total ({totals.count})</td>
+                <td className="whitespace-nowrap px-3 py-3 text-right tabular-nums">{formatAmount(totals.amount)}</td>
+                <td className="whitespace-nowrap px-3 py-3 text-right tabular-nums">{formatAmount(totals.grossCommission)}</td>
+                <td className="whitespace-nowrap px-3 py-3 text-right tabular-nums text-success">{formatAmount(totals.netCommission)}</td>
                 <td colSpan={2} />
               </tr>
             </tfoot>
