@@ -203,18 +203,24 @@ src/
 | **Overview** | Clients, policies and commission totals (all time / year / month); **Upcoming Renewals** (ending in 30 days or ended in the last 14) with Renewed / Won't renew buttons |
 | **Clients** | Search, sort, add, edit; policy count links to that client's policies |
 | **Policies** | Grid with search, sort, expiry filters (30/60/90 days, expired); add/edit form; renewal status; policy file (attach, replace, delete, preview, download); pinned row actions |
-| **Commissions** | Paid / pending totals and filters, period filter, bulk "mark as paid" with payment date, CSV export |
-| **Reports** | Full name, policy number, policy date, amount, commission, company, type; filters: period, commission status, company, type, exclude zero commission; totals; CSV export |
+| **Commissions** | Commission and net commission per policy; paid / pending net totals (with gross) and filters, period filter, bulk "mark as paid" with payment date, CSV export |
+| **Reports** | Full name, policy number, policy date, amount, commission, net commission, company, type; filters: period, commission status, company, type, exclude zero net commission; totals; CSV export |
 | **Companies / Policy Types / Rates** | Reference data with add, edit, delete; rates entered as percentages |
 | **Upload PDF** (sidebar, every page) | Import a policy from its PDF (section 7.4) |
 
 ### 7.2 Commission calculation
 
 ```
-discount   = policy amount − paid amount          (stored as a generated column)
-commission = max(0, policy amount × rate − discount), rounded to cents
-commission = 0 when "No commission" is ticked
+discount       = policy amount − paid amount                    (discount, generated column)
+commission     = policy amount × rate, rounded to cents          (gross_commission_amount, generated column)
+net commission = max(0, policy amount × rate − discount), cents  (commission_amount, saved by the app)
+both are 0 when "No commission" is ticked (the policy is saved with rate 0)
 ```
+
+- **Commission** (gross) is what the policy earns before the agent's discount; **Net commission** is what the
+  agent actually keeps. Totals on the Overview and the paid/pending status refer to the net commission.
+- `gross_commission_amount` is computed by the database from the rate saved with the policy, so the app never
+  sends it (inserting or updating a generated column fails).
 
 - Rates are stored as decimals (0.15) and shown/entered as percentages (15%).
 - A policy keeps the rate it was saved with. Editing keeps that rate unless the company/type changes or the user
@@ -314,7 +320,7 @@ PostgreSQL schema `public` (as in the live database). Primary keys in **bold**.
 | `insurance_companies` | **code** varchar(3), name, address, manager_name, manager_email, manager_phone, created_at | e.g. BBS, ARS |
 | `insurance_policy_types` | **type** varchar(3), name, created_at | e.g. CPV = Цивілка |
 | `insurance_policy_rates` | **id** int, insurance_company_code → companies, insurance_policy_type → types, commission_rate numeric, created_at | One rate per company + type |
-| `client_policies` | **id** int, client_id → clients, insurance_company_code, insurance_policy_type, policy_number, amount, paid_amount, discount (generated), commission_rate, commission_amount, no_commission, payment_status (pending/paid), payment_date, policy_date, start_date, end_date, comment, renewal_status, reminders_snoozed_until, file_path, file_name, file_size, file_uploaded_at, created_at | Central table |
+| `client_policies` | **id** int, client_id → clients, insurance_company_code, insurance_policy_type, policy_number, amount, paid_amount, discount (generated), commission_rate, gross_commission_amount (generated), commission_amount (net), no_commission, payment_status (pending/paid), payment_date, policy_date, start_date, end_date, comment, renewal_status, reminders_snoozed_until, file_path, file_name, file_size, file_uploaded_at, created_at | Central table |
 | `notifications` | **id** bigint, policy_id → policies, kind, days_before, channel, status, attempts, last_error, sent_at, created_at | Reminder log; unique (policy, kind, days_before, channel) |
 | `app_users` | **user_id** uuid → auth.users, role (super_admin/admin/member), created_at | Who may use the app |
 
@@ -496,6 +502,7 @@ Applied to the live Supabase project (in order):
 | 13 Nov 2026 | `auth_hardening_functions_and_internal_tables` | `migration-auth-3-hardening.sql` |
 | 13 Nov 2026 | `auth_hide_data_tables` | `migration-auth-4-hide-data-tables.sql` |
 | 13 Nov 2026 | `policy_files_storage` | `migration-policy-files.sql` |
+| 16 Dec 2026 | `add_gross_commission` (after a copy of the table was saved to `backup.client_policies_20261216`) | `migration-gross-commission.sql` |
 
 Earlier changes (before migrations were recorded): the original schema and `migration-update-commission.sql`
 (paid amount, no-commission flag, policy comment). `database-schema.sql` contains the complete current schema for

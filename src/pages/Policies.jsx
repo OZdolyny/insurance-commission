@@ -13,7 +13,7 @@ import { useToast } from '../components/ui/Toast'
 import { useConfirm } from '../components/ui/ConfirmDialog'
 import { useTableControls } from '../hooks/useTableControls'
 import { daysUntil, formatAmount, formatDate, formatDateInput, maskDateInput } from '../lib/utils'
-import { calculateCommission, formatRate } from '../lib/commission'
+import { calculateCommission, calculateDiscount, calculateGrossCommission, formatRate, grossCommissionOf, netCommissionOf } from '../lib/commission'
 import { buildPolicyData } from '../lib/policyForm'
 import { RENEWAL_LABELS } from '../lib/renewals'
 import { friendlyError } from '../lib/errors'
@@ -54,7 +54,8 @@ const sorters = {
   company: (p) => p.insurance_company_code,
   type: (p) => p.insurance_policy_type,
   amount: (p) => parseFloat(p.amount),
-  commission: (p) => parseFloat(p.commission_amount),
+  commission: grossCommissionOf,
+  net: netCommissionOf,
   start: (p) => p.start_date,
   end: (p) => p.end_date,
   file: (p) => (p.file_path ? 0 : 1), // policies with a file first
@@ -139,6 +140,11 @@ function Policies({ params = {}, navigate }) {
   const commission = calculateCommission({
     amount: formData.amount,
     paidAmount: formData.paid_amount,
+    rate: selectedRate?.commission_rate,
+    noCommission: formData.no_commission
+  })
+  const grossCommission = calculateGrossCommission({
+    amount: formData.amount,
     rate: selectedRate?.commission_rate,
     noCommission: formData.no_commission
   })
@@ -468,16 +474,16 @@ function Policies({ params = {}, navigate }) {
                 <div className="space-y-2 rounded-lg border border-border bg-muted p-4">
                   <div className="flex justify-between text-sm">
                     <span className="text-muted-foreground">Discount:</span>
-                    <span>{formatAmount(parseFloat(formData.amount) - parseFloat(formData.paid_amount))}</span>
+                    <span>{formatAmount(calculateDiscount({ amount: formData.amount, paidAmount: formData.paid_amount }))}</span>
                   </div>
                   {selectedRate && !formData.no_commission && (
                     <>
                       <div className="flex justify-between text-sm">
-                        <span className="text-muted-foreground">Full Commission:</span>
-                        <span>{formatAmount(parseFloat(formData.amount) * parseFloat(selectedRate.commission_rate))}</span>
+                        <span className="text-muted-foreground">Commission:</span>
+                        <span>{formatAmount(grossCommission)}</span>
                       </div>
                       <div className="flex justify-between border-t border-border pt-2 font-medium text-success">
-                        <span>Your Commission:</span>
+                        <span>Net Commission:</span>
                         <span>{formatAmount(commission)}</span>
                       </div>
                     </>
@@ -641,6 +647,7 @@ function Policies({ params = {}, navigate }) {
               <SortableTableHead sortKey="type" {...sortProps}>Type</SortableTableHead>
               <SortableTableHead sortKey="amount" {...sortProps}>Amount</SortableTableHead>
               <SortableTableHead sortKey="commission" {...sortProps}>Commission</SortableTableHead>
+              <SortableTableHead sortKey="net" {...sortProps}>Net Commission</SortableTableHead>
               <SortableTableHead sortKey="end" {...sortProps}>Dates</SortableTableHead>
               <TableHead>Comment</TableHead>
               <SortableTableHead sortKey="file" {...sortProps}>File</SortableTableHead>
@@ -686,12 +693,21 @@ function Policies({ params = {}, navigate }) {
                       <span className="text-muted-foreground">No Commission</span>
                     ) : (
                       <div className="space-y-0.5">
-                        <div className="font-medium text-success">
-                          {formatAmount(policy.commission_amount)}
+                        <div className="font-medium">
+                          {formatAmount(grossCommissionOf(policy))}
                         </div>
                         <div className="text-xs text-muted-foreground">
                           {formatRate(policy.commission_rate)}
                         </div>
+                      </div>
+                    )}
+                  </TableCell>
+                  <TableCell>
+                    {policy.no_commission ? (
+                      <span className="text-muted-foreground">-</span>
+                    ) : (
+                      <div className="font-medium text-success">
+                        {formatAmount(netCommissionOf(policy))}
                       </div>
                     )}
                   </TableCell>

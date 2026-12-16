@@ -13,7 +13,7 @@ import { extractPolicyRows } from '../lib/policyPdf/extractText'
 import { looksLikePolicy, parsePolicy, vehicleComment } from '../lib/policyPdf/parsePolicy'
 import { findClient, findCompany, findDuplicatePolicy, findPolicyType } from '../lib/policyPdf/matching'
 import { buildPolicyData, findRate } from '../lib/policyForm'
-import { calculateCommission, formatRate } from '../lib/commission'
+import { calculateCommission, calculateGrossCommission, formatRate } from '../lib/commission'
 import { friendlyError } from '../lib/errors'
 import { formatAmount, formatPhoneNumber, maskDateInput } from '../lib/utils'
 import { attachPolicyFile, formatFileSize } from '../lib/policyFiles'
@@ -194,6 +194,9 @@ export function PolicyImportDialog({ file, onClose, onSaved, clients, companies,
   const duplicate = form ? findDuplicatePolicy(policies, form.policy_number) : null
   const commission = form
     ? calculateCommission({ amount: form.amount, paidAmount: form.paid_amount, rate: selectedRate?.commission_rate, noCommission: form.no_commission })
+    : 0
+  const grossCommission = form
+    ? calculateGrossCommission({ amount: form.amount, rate: selectedRate?.commission_rate, noCommission: form.no_commission })
     : 0
   const companyMatched = parsed && form?.insurance_company_code && findCompany(companies, parsed.insurer.name)?.code === form.insurance_company_code
 
@@ -512,7 +515,8 @@ export function PolicyImportDialog({ file, onClose, onSaved, clients, companies,
                 <span className="text-muted-foreground">Commission: 0.00</span>
               ) : selectedRate ? (
                 <span>
-                  Commission ({formatRate(selectedRate.commission_rate)}):{' '}
+                  Commission ({formatRate(selectedRate.commission_rate)}): {formatAmount(grossCommission)}
+                  {' · '}Net:{' '}
                   <span className="font-medium text-success">{formatAmount(commission)}</span>
                 </span>
               ) : form.insurance_company_code && form.insurance_policy_type ? (

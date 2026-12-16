@@ -20,7 +20,8 @@ const sorters = {
   number: (r) => r.policyNumber,
   date: (r) => r.policyDate,
   amount: (r) => r.amount,
-  commission: (r) => r.commission,
+  commission: (r) => r.grossCommission,
+  net: (r) => r.netCommission,
   company: (r) => r.companyCode,
   type: (r) => r.typeCode,
 }
@@ -50,7 +51,7 @@ function Reports({ navigate }) {
         supabase
           .from('client_policies')
           .select(`
-            id, client_id, policy_number, policy_date, start_date, amount, commission_amount, payment_status,
+            id, client_id, policy_number, policy_date, start_date, amount, gross_commission_amount, commission_amount, payment_status,
             insurance_company_code, insurance_policy_type,
             clients (first_name, last_name, father_name),
             insurance_companies (name),
@@ -177,18 +178,19 @@ function Reports({ navigate }) {
                 onChange={(e) => setExcludeZero(e.target.checked)}
                 className="h-4 w-4 rounded border-input"
               />
-              Exclude zero commission
+              Exclude zero net commission
             </label>
           </div>
         </CardContent>
       </Card>
 
       {/* Totals */}
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {[
           { label: 'Policies', value: totals.count },
           { label: 'Total policy amount', value: formatAmount(totals.amount) },
-          { label: 'Total commission', value: formatAmount(totals.commission), accent: true },
+          { label: 'Total commission', value: formatAmount(totals.grossCommission) },
+          { label: 'Total net commission', value: formatAmount(totals.netCommission), accent: true },
         ].map((item) => (
           <Card key={item.label}>
             <CardContent className="p-5">
@@ -234,6 +236,7 @@ function Reports({ navigate }) {
                 <SortableTableHead sortKey="date" {...sortProps}>Policy Date</SortableTableHead>
                 <SortableTableHead sortKey="amount" {...sortProps} className="text-right">Policy Amount</SortableTableHead>
                 <SortableTableHead sortKey="commission" {...sortProps} className="text-right">Commission</SortableTableHead>
+                <SortableTableHead sortKey="net" {...sortProps} className="text-right">Net Commission</SortableTableHead>
                 <SortableTableHead sortKey="company" {...sortProps}>Company</SortableTableHead>
                 <SortableTableHead sortKey="type" {...sortProps}>Policy Type</SortableTableHead>
               </TableRow>
@@ -256,8 +259,9 @@ function Reports({ navigate }) {
                     {row.policyDate ? formatDate(row.policyDate) : <span className="text-muted-foreground">—</span>}
                   </TableCell>
                   <TableCell className="whitespace-nowrap text-right">{formatAmount(row.amount)}</TableCell>
-                  <TableCell className={`whitespace-nowrap text-right font-medium ${row.commission > 0 ? 'text-success' : 'text-muted-foreground'}`}>
-                    {formatAmount(row.commission)}
+                  <TableCell className="whitespace-nowrap text-right">{formatAmount(row.grossCommission)}</TableCell>
+                  <TableCell className={`whitespace-nowrap text-right font-medium ${row.netCommission > 0 ? 'text-success' : 'text-muted-foreground'}`}>
+                    {formatAmount(row.netCommission)}
                   </TableCell>
                   <TableCell>
                     <span className="rounded bg-muted px-1.5 py-0.5 font-mono text-xs">{row.companyCode}</span>
@@ -274,7 +278,8 @@ function Reports({ navigate }) {
               <tr>
                 <td className="px-4 py-3" colSpan={3}>Total ({totals.count})</td>
                 <td className="whitespace-nowrap px-4 py-3 text-right">{formatAmount(totals.amount)}</td>
-                <td className="whitespace-nowrap px-4 py-3 text-right text-success">{formatAmount(totals.commission)}</td>
+                <td className="whitespace-nowrap px-4 py-3 text-right">{formatAmount(totals.grossCommission)}</td>
+                <td className="whitespace-nowrap px-4 py-3 text-right text-success">{formatAmount(totals.netCommission)}</td>
                 <td colSpan={2} />
               </tr>
             </tfoot>

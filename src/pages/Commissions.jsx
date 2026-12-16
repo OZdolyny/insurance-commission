@@ -13,7 +13,7 @@ import { PeriodFilter } from '../components/PeriodFilter'
 import { usePeriodFilter } from '../hooks/usePeriodFilter'
 import { useTableControls } from '../hooks/useTableControls'
 import { formatAmount, formatDate, maskDateInput, parseDateInput, todayDateInput } from '../lib/utils'
-import { commissionTotals, formatRate } from '../lib/commission'
+import { commissionTotals, formatRate, grossCommissionOf, netCommissionOf } from '../lib/commission'
 import { downloadCsv, toCsv } from '../lib/csv'
 import { friendlyError } from '../lib/errors'
 import { CheckCircle2, DollarSign, TrendingUp, Clock, Download } from 'lucide-react'
@@ -25,7 +25,8 @@ const sorters = {
   company: (c) => c.insurance_company_code,
   type: (c) => c.insurance_policy_type,
   premium: (c) => parseFloat(c.amount),
-  commission: (c) => parseFloat(c.commission_amount),
+  commission: grossCommissionOf,
+  net: netCommissionOf,
   status: (c) => c.payment_status,
   start: (c) => c.start_date,
 }
@@ -40,7 +41,8 @@ const csvColumns = [
   { header: 'Policy amount', value: (c) => c.amount },
   { header: 'Paid amount', value: (c) => c.paid_amount },
   { header: 'Commission rate %', value: (c) => (parseFloat(c.commission_rate) * 100).toFixed(2) },
-  { header: 'Commission', value: (c) => c.commission_amount },
+  { header: 'Commission', value: (c) => grossCommissionOf(c).toFixed(2) },
+  { header: 'Net commission', value: (c) => netCommissionOf(c).toFixed(2) },
   { header: 'Status', value: (c) => c.payment_status },
   { header: 'Start date', value: (c) => formatDate(c.start_date) },
   { header: 'End date', value: (c) => formatDate(c.end_date) },
@@ -192,9 +194,9 @@ function Commissions() {
                 <TrendingUp className="h-5 w-5 text-primary" />
               </div>
               <div>
-                <p className="text-sm font-medium text-muted-foreground">Total Commissions</p>
+                <p className="text-sm font-medium text-muted-foreground">Total Net Commission</p>
                 <p className="text-2xl font-semibold tracking-tight tabular-nums">{formatAmount(totals.total)}</p>
-                <p className="text-xs text-muted-foreground">{totals.count} policies</p>
+                <p className="text-xs text-muted-foreground">{totals.count} policies · Commission {formatAmount(totals.grossTotal)}</p>
               </div>
             </div>
           </CardContent>
@@ -207,9 +209,9 @@ function Commissions() {
                 <CheckCircle2 className="h-5 w-5 text-success" />
               </div>
               <div>
-                <p className="text-sm font-medium text-muted-foreground">Paid</p>
+                <p className="text-sm font-medium text-muted-foreground">Paid (net)</p>
                 <p className="text-2xl font-semibold tracking-tight tabular-nums text-success">{formatAmount(totals.paid)}</p>
-                <p className="text-xs text-muted-foreground">{totals.paidCount} policies</p>
+                <p className="text-xs text-muted-foreground">{totals.paidCount} policies · Commission {formatAmount(totals.grossPaid)}</p>
               </div>
             </div>
           </CardContent>
@@ -222,9 +224,9 @@ function Commissions() {
                 <Clock className="h-5 w-5 text-warning" />
               </div>
               <div>
-                <p className="text-sm font-medium text-muted-foreground">Pending</p>
+                <p className="text-sm font-medium text-muted-foreground">Pending (net)</p>
                 <p className="text-2xl font-semibold tracking-tight tabular-nums text-warning">{formatAmount(totals.pending)}</p>
-                <p className="text-xs text-muted-foreground">{totals.pendingCount} policies</p>
+                <p className="text-xs text-muted-foreground">{totals.pendingCount} policies · Commission {formatAmount(totals.grossPending)}</p>
               </div>
             </div>
           </CardContent>
@@ -318,6 +320,7 @@ function Commissions() {
                 <SortableTableHead sortKey="type" {...sortProps}>Type</SortableTableHead>
                 <SortableTableHead sortKey="premium" {...sortProps}>Premium</SortableTableHead>
                 <SortableTableHead sortKey="commission" {...sortProps}>Commission</SortableTableHead>
+                <SortableTableHead sortKey="net" {...sortProps}>Net Commission</SortableTableHead>
                 <SortableTableHead sortKey="status" {...sortProps}>Status</SortableTableHead>
                 <SortableTableHead sortKey="start" {...sortProps}>Dates</SortableTableHead>
                 <TableHead sticky="end" className="px-3">Action</TableHead>
@@ -360,12 +363,17 @@ function Commissions() {
                   </TableCell>
                   <TableCell>
                     <div className="space-y-0.5">
-                      <div className="font-medium text-success">
-                        {formatAmount(commission.commission_amount)}
+                      <div className="font-medium">
+                        {formatAmount(grossCommissionOf(commission))}
                       </div>
                       <div className="text-xs text-muted-foreground">
                         {formatRate(commission.commission_rate)}
                       </div>
+                    </div>
+                  </TableCell>
+                  <TableCell>
+                    <div className="font-medium text-success">
+                      {formatAmount(netCommissionOf(commission))}
                     </div>
                   </TableCell>
                   <TableCell>

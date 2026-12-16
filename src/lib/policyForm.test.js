@@ -26,6 +26,14 @@ describe('buildPolicyData', () => {
     })
   })
 
+  it('never sends the database-generated columns (gross commission, discount)', () => {
+    for (const isNew of [true, false]) {
+      const { data } = buildPolicyData(form, { selectedRate: rate, isNew })
+      expect(data).not.toHaveProperty('gross_commission_amount')
+      expect(data).not.toHaveProperty('discount')
+    }
+  })
+
   it('does not touch the payment status when editing', () => {
     expect(buildPolicyData(form, { selectedRate: rate, isNew: false }).data).not.toHaveProperty('payment_status')
   })

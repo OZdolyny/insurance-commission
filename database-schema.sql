@@ -60,7 +60,10 @@ CREATE TABLE client_policies (
   file_size INTEGER,
   file_uploaded_at TIMESTAMP WITH TIME ZONE,
   commission_rate DECIMAL(5, 4) NOT NULL,
-  no_commission BOOLEAN DEFAULT FALSE, -- If true, commission_amount = 0
+  no_commission BOOLEAN DEFAULT FALSE, -- If true, commission_rate = 0 and both commissions are 0
+  -- Gross commission: amount x the rate saved with the policy (auto-calculated)
+  gross_commission_amount DECIMAL(12, 2) GENERATED ALWAYS AS (ROUND(amount * commission_rate, 2)) STORED,
+  -- Net commission: max(0, gross - discount), saved by the app
   commission_amount DECIMAL(12, 2) NOT NULL,
   payment_status TEXT DEFAULT 'pending' CHECK (payment_status IN ('pending', 'paid')),
   payment_date DATE,

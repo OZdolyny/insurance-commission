@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { calculateCommission, commissionTotals, formatRate, percentToRate, rateToPercent } from './commission'
+import { calculateCommission, calculateDiscount, calculateGrossCommission, commissionTotals, formatRate, percentToRate, rateToPercent } from './commission'
 
 describe('calculateCommission', () => {
   it('is amount x rate when the client paid in full', () => {
@@ -28,15 +28,42 @@ describe('calculateCommission', () => {
   })
 })
 
+describe('calculateGrossCommission', () => {
+  it('is amount x rate, ignoring the discount', () => {
+    expect(calculateGrossCommission({ amount: 1000, rate: 0.15 })).toBe(150)
+    expect(calculateGrossCommission({ amount: '1234.56', rate: '0.1234' })).toBe(152.34)
+  })
+
+  it('is zero with "no commission" or incomplete inputs', () => {
+    expect(calculateGrossCommission({ amount: 1000, rate: 0.15, noCommission: true })).toBe(0)
+    expect(calculateGrossCommission({ amount: '', rate: 0.15 })).toBe(0)
+    expect(calculateGrossCommission({ amount: 1000, rate: undefined })).toBe(0)
+  })
+
+  it('net = gross - discount when the discount is smaller than the gross', () => {
+    const input = { amount: 1000, paidAmount: 950, rate: 0.15 }
+    expect(calculateGrossCommission(input) - calculateDiscount(input)).toBe(calculateCommission(input))
+  })
+})
+
+describe('calculateDiscount', () => {
+  it('is amount - paid', () => {
+    expect(calculateDiscount({ amount: '1000', paidAmount: '950.5' })).toBe(49.5)
+    expect(calculateDiscount({ amount: '', paidAmount: 1 })).toBe(0)
+  })
+})
+
 describe('commissionTotals', () => {
-  it('sums by payment status', () => {
+  it('sums net and gross by payment status', () => {
     const rows = [
-      { commission_amount: '100.10', payment_status: 'paid' },
-      { commission_amount: '50.20', payment_status: 'pending' },
-      { commission_amount: '0.30', payment_status: 'pending' },
+      { commission_amount: '100.10', gross_commission_amount: '120.00', payment_status: 'paid' },
+      { commission_amount: '50.20', gross_commission_amount: '60.00', payment_status: 'pending' },
+      { commission_amount: '0.30', gross_commission_amount: '10.00', payment_status: 'pending' },
     ]
     expect(commissionTotals(rows)).toEqual({
-      total: 150.6, paid: 100.1, pending: 50.5, count: 3, paidCount: 1, pendingCount: 2,
+      total: 150.6, paid: 100.1, pending: 50.5,
+      grossTotal: 190, grossPaid: 120, grossPending: 70,
+      count: 3, paidCount: 1, pendingCount: 2,
     })
   })
 })

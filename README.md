@@ -73,9 +73,10 @@ The application uses a professional relational database design:
 - insurance_company_code (FK)
 - insurance_policy_type (FK)
 - amount (premium amount)
-- discount
+- discount (amount − paid amount, generated)
 - commission_rate (copied from insurance_policy_rates)
-- commission_amount (automatically calculated)
+- gross_commission_amount (amount × rate, generated)
+- commission_amount (net commission: gross − discount, never below 0)
 - start_date, end_date
 - payment_status (pending/paid)
 - payment_date
